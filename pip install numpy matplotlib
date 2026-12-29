@@ -1,0 +1,64 @@
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+class BatteryThermalSystem:
+
+    def __init__(self):
+        self.mass = 100       # Battery mass (kg)
+        self.cp = 900         # Specific heat (J/kg K)
+        self.temperature = 25
+        self.ambient = 25
+        self.cooling = 150    # Cooling capacity (W)
+
+    def calculate(self):
+
+        print("\nEV BATTERY THERMAL ANALYSIS")
+
+        current = float(input("Battery current (A): "))
+        resistance = float(input("Internal resistance (Ohm): "))
+        duration = float(input("Simulation time (seconds): "))
+
+        if current < 0 or resistance < 0 or duration <= 0:
+            raise ValueError("Enter valid positive values.")
+
+        dt = 1
+        time = np.arange(0, duration + dt, dt)
+
+        temperature = np.zeros(len(time))
+        temperature[0] = self.temperature
+
+        heat_generation = current**2 * resistance
+
+        for i in range(1, len(time)):
+
+            heat_loss = self.cooling * (
+                temperature[i-1] - self.ambient
+            ) / max(self.temperature - self.ambient, 1)
+
+            net_heat = heat_generation - heat_loss
+
+            temperature[i] = (
+                temperature[i-1]
+                + net_heat * dt / (self.mass * self.cp)
+            )
+
+        print("\n========== RESULTS ==========")
+        print("Heat generation:", round(heat_generation, 2), "W")
+        print("Initial temperature:", temperature[0], "C")
+        print("Final temperature:", round(temperature[-1], 2), "C")
+        print("Maximum temperature:", round(max(temperature), 2), "C")
+
+        plt.plot(time, temperature, color="red")
+        plt.xlabel("Time (seconds)")
+        plt.ylabel("Battery Temperature (C)")
+        plt.title("EV Battery Thermal Simulation")
+        plt.grid(True)
+        plt.savefig("battery_temperature.png")
+        plt.show()
+
+
+if __name__ == "__main__":
+
+    system = BatteryThermalSystem()
+    system.calculate()
