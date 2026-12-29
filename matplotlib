@@ -1,0 +1,182 @@
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+# ==========================================
+# 2D TRUSS FINITE ELEMENT ANALYSIS
+# ==========================================
+
+E = 200e9       # Young's modulus (Pa)
+A = 0.001       # Cross-sectional area (m^2)
+
+# Node coordinates in metres
+nodes = np.array([
+    [0, 0],
+    [4, 0],
+    [2, 3]
+], dtype=float)
+
+# Truss members: start node, end node
+elements = [
+    (0, 1),
+    (0, 2),
+    (1, 2)
+]
+
+number_of_nodes = len(nodes)
+number_of_dof = 2 * number_of_nodes
+
+K = np.zeros((number_of_dof, number_of_dof))
+F = np.zeros(number_of_dof)
+
+# Downward load at top node
+F[5] = -10000
+
+# ==========================================
+# ELEMENT STIFFNESS MATRIX
+# ==========================================
+
+for n1, n2 in elements:
+
+    x1, y1 = nodes[n1]
+    x2, y2 = nodes[n2]
+
+    dx = x2 - x1
+    dy = y2 - y1
+
+    length = np.sqrt(dx**2 + dy**2)
+
+    c = dx / length
+    s = dy / length
+
+    k = (E * A / length) * np.array([
+        [c*c, c*s, -c*c, -c*s],
+        [c*s, s*s, -c*s, -s*s],
+        [-c*c, -c*s, c*c, c*s],
+        [-c*s, -s*s, c*s, s*s]
+    ])
+
+    dofs = [
+        2*n1, 2*n1+1,
+        2*n2, 2*n2+1
+    ]
+
+    for i in range(4):
+        for j in range(4):
+            K[dofs[i], dofs[j]] += k[i, j]
+
+# ==========================================
+# APPLY SUPPORT CONDITIONS
+# ==========================================
+
+# Node 0: fixed in X and Y
+# Node 1: fixed in Y
+fixed_dofs = [0, 1, 3]
+
+free_dofs = [
+    i for i in range(number_of_dof)
+    if i not in fixed_dofs
+]
+
+# Solve displacement equations
+K_reduced = K[np.ix_(free_dofs, free_dofs)]
+F_reduced = F[free_dofs]
+
+displacement = np.zeros(number_of_dof)
+
+displacement[free_dofs] = np.linalg.solve(
+    K_reduced,
+    F_reduced
+)
+
+# ==========================================
+# SUPPORT REACTIONS
+# ==========================================
+
+reactions = K @ displacement - F
+
+print("\n========== TRUSS FEA RESULTS ==========")
+
+for i in range(number_of_nodes):
+
+    print(
+        f"Node {i}: "
+        f"Ux = {displacement[2*i]:.8e} m, "
+        f"Uy = {displacement[2*i+1]:.8e} m"
+    )
+
+print("\nSupport reactions:")
+
+for dof in fixed_dofs:
+    print(f"DOF {dof}: {reactions[dof]:.2f} N")
+
+# ==========================================
+# MEMBER STRESS CALCULATION
+# ==========================================
+
+print("\nMember axial stresses:")
+
+for index, (n1, n2) in enumerate(elements):
+
+    x1, y1 = nodes[n1]
+    x2, y2 = nodes[n2]
+
+    dx = x2 - x1
+    dy = y2 - y1
+
+    length = np.sqrt(dx**2 + dy**2)
+
+    c = dx / length
+    s = dy / length
+
+    dofs = [2*n1, 2*n1+1, 2*n2, 2*n2+1]
+
+    ue = displacement[dofs]
+
+    strain = np.dot(
+        np.array([-c, -s, c, s]),
+        ue
+    ) / length
+
+    stress = E * strain
+
+    print(
+        f"Member {index+1}: "
+        f"{stress/1e6:.3f} MPa"
+    )
+
+# ==========================================
+# STRUCTURAL VISUALIZATION
+# ==========================================
+
+scale = 1000
+
+deformed = nodes + scale * displacement.reshape(-1, 2)
+
+plt.figure(figsize=(9, 6))
+
+for n1, n2 in elements:
+
+    plt.plot(
+        [nodes[n1, 0], nodes[n2, 0]],
+        [nodes[n1, 1], nodes[n2, 1]],
+        "b--",
+        label="Original" if (n1, n2) == elements[0] else ""
+    )
+
+    plt.plot(
+        [deformed[n1, 0], deformed[n2, 0]],
+        [deformed[n1, 1], deformed[n2, 1]],
+        "r-",
+        label="Deformed" if (n1, n2) == elements[0] else ""
+    )
+
+plt.xlabel("X Position (m)")
+plt.ylabel("Y Position (m)")
+plt.title("2D Truss Finite Element Analysis")
+plt.legend()
+plt.grid(True)
+plt.axis("equal")
+
+plt.savefig("truss_analysis.png")
+plt.show()
