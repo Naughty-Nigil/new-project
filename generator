@@ -1,0 +1,66 @@
+import torch
+import os
+
+from diffusers import AutoPipelineForText2Image
+
+from settings import (
+    MODEL_NAME,
+    OUTPUT_FOLDER,
+    IMAGE_WIDTH,
+    IMAGE_HEIGHT
+)
+
+
+class WorldGenerator:
+
+    def __init__(self):
+
+        self.device = (
+            "cuda"
+            if torch.cuda.is_available()
+            else "cpu"
+        )
+
+        dtype = (
+            torch.float16
+            if self.device == "cuda"
+            else torch.float32
+        )
+
+        print("Loading AI model...")
+
+        self.pipeline = AutoPipelineForText2Image.from_pretrained(
+            MODEL_NAME,
+            torch_dtype=dtype
+        )
+
+        self.pipeline.to(self.device)
+
+        print("Model loaded!")
+
+    def generate_world(self, description):
+
+        prompt = (
+            "Beautiful immersive fantasy environment, "
+            + description
+            + ", cinematic lighting, detailed landscape"
+        )
+
+        result = self.pipeline(
+            prompt=prompt,
+            width=IMAGE_WIDTH,
+            height=IMAGE_HEIGHT,
+            num_inference_steps=1,
+            guidance_scale=0.0
+        )
+
+        image = result.images[0]
+
+        filename = os.path.join(
+            OUTPUT_FOLDER,
+            f"world_{len(os.listdir(OUTPUT_FOLDER)) + 1}.png"
+        )
+
+        image.save(filename)
+
+        return filename
