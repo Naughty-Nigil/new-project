@@ -1,0 +1,158 @@
+import tkinter as tk
+from tkinter import messagebox, scrolledtext
+from PIL import Image, ImageTk
+
+from generator import WorldGenerator
+from database import (
+    create_database,
+    save_world,
+    get_worlds
+)
+
+from gallery import show_gallery
+
+
+class VirtualWorldApp:
+
+    def __init__(self, root):
+
+        self.root = root
+        self.root.title("AI Virtual World Generator")
+        self.root.geometry("850x650")
+
+        self.generator = None
+        self.current_image = None
+
+        create_database()
+
+        self.create_interface()
+
+    def create_interface(self):
+
+        title = tk.Label(
+            self.root,
+            text="AI VIRTUAL WORLD GENERATOR",
+            font=("Arial", 22, "bold")
+        )
+
+        title.pack(pady=20)
+
+        tk.Label(
+            self.root,
+            text="Describe your dream world:",
+            font=("Arial", 12)
+        ).pack()
+
+        self.description = scrolledtext.ScrolledText(
+            self.root,
+            width=75,
+            height=5
+        )
+
+        self.description.pack(pady=10)
+
+        tk.Button(
+            self.root,
+            text="GENERATE WORLD",
+            command=self.generate,
+            bg="#2563eb",
+            fg="white",
+            font=("Arial", 12, "bold")
+        ).pack(pady=10)
+
+        tk.Button(
+            self.root,
+            text="VIEW GALLERY",
+            command=self.gallery
+        ).pack(pady=5)
+
+        self.status = tk.Label(
+            self.root,
+            text="Ready",
+            font=("Arial", 10)
+        )
+
+        self.status.pack(pady=10)
+
+        self.preview = tk.Label(self.root)
+        self.preview.pack(pady=10)
+
+    def generate(self):
+
+        description = self.description.get(
+            "1.0",
+            tk.END
+        ).strip()
+
+        if not description:
+            messagebox.showwarning(
+                "Warning",
+                "Enter a world description."
+            )
+            return
+
+        try:
+
+            self.status.config(
+                text="Loading AI model..."
+            )
+
+            self.root.update_idletasks()
+
+            if self.generator is None:
+                self.generator = WorldGenerator()
+
+            self.status.config(
+                text="Generating your world..."
+            )
+
+            self.root.update_idletasks()
+
+            path = self.generator.generate_world(
+                description
+            )
+
+            save_world(description, path)
+
+            image = Image.open(path)
+            image.thumbnail((450, 350))
+
+            self.current_image = ImageTk.PhotoImage(image)
+
+            self.preview.config(
+                image=self.current_image
+            )
+
+            self.status.config(
+                text="World generated successfully!"
+            )
+
+        except Exception as error:
+
+            messagebox.showerror(
+                "Generation Error",
+                str(error)
+            )
+
+            self.status.config(text="Generation failed.")
+
+    def gallery(self):
+
+        worlds = get_worlds()
+
+        show_gallery(worlds)
+
+        messagebox.showinfo(
+            "Gallery",
+            f"Total generated worlds: {len(worlds)}\n"
+            "See the terminal for image details."
+        )
+
+
+if __name__ == "__main__":
+
+    root = tk.Tk()
+
+    app = VirtualWorldApp(root)
+
+    root.mainloop()
