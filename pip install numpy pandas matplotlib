@@ -1,0 +1,112 @@
+
+# =====================================================
+# CNC MACHINING PARAMETER OPTIMIZATION
+# Mechanical Engineering Project
+# =====================================================
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+def cnc_calculator():
+
+    print("=" * 55)
+    print("       CNC MACHINING OPTIMIZATION SYSTEM")
+    print("=" * 55)
+
+    diameter = float(input("Workpiece diameter (mm): "))
+    cutting_speed = float(input("Cutting speed (m/min): "))
+    feed = float(input("Feed per revolution (mm/rev): "))
+    depth = float(input("Depth of cut (mm): "))
+    efficiency = float(input("Machine efficiency (%): "))
+
+    if min(diameter, cutting_speed, feed, depth) <= 0:
+        raise ValueError("Machining inputs must be positive.")
+
+    if not 0 < efficiency <= 100:
+        raise ValueError("Efficiency must be between 0 and 100.")
+
+    # Spindle speed
+    rpm = (1000 * cutting_speed) / (np.pi * diameter)
+
+    # Feed rate
+    feed_rate = feed * rpm
+
+    # Material removal rate for turning
+    mrr = 1000 * cutting_speed * feed * depth
+
+    # Illustrative power estimate
+    specific_cutting_energy = float(
+        input("Specific cutting energy (J/mm^3): ")
+    )
+
+    if specific_cutting_energy <= 0:
+        raise ValueError("Cutting energy must be positive.")
+
+    cutting_power = (
+        mrr * specific_cutting_energy / 60000
+    )
+
+    required_power = cutting_power / (efficiency / 100)
+
+    # Results
+    print("\n========== CNC RESULTS ==========")
+
+    print(f"Spindle speed       : {rpm:.2f} RPM")
+    print(f"Feed rate           : {feed_rate:.2f} mm/min")
+    print(f"Material removal    : {mrr:.2f} mm^3/min")
+    print(f"Cutting power       : {cutting_power:.3f} kW")
+    print(f"Estimated input power: {required_power:.3f} kW")
+
+    # Comparison of cutting speeds
+    speeds = np.linspace(
+        cutting_speed * 0.5,
+        cutting_speed * 1.5,
+        20
+    )
+
+    rpm_values = (
+        1000 * speeds / (np.pi * diameter)
+    )
+
+    mrr_values = (
+        1000 * speeds * feed * depth
+    )
+
+    results = pd.DataFrame({
+        "Cutting Speed": speeds,
+        "Spindle RPM": rpm_values,
+        "MRR": mrr_values
+    })
+
+    results.to_csv(
+        "cnc_optimization_results.csv",
+        index=False
+    )
+
+    plt.figure(figsize=(9, 5))
+
+    plt.plot(
+        speeds,
+        rpm_values,
+        marker="o",
+        label="Spindle RPM"
+    )
+
+    plt.xlabel("Cutting Speed (m/min)")
+    plt.ylabel("Spindle Speed (RPM)")
+    plt.title("CNC Machining Parameter Analysis")
+    plt.grid(True)
+    plt.legend()
+
+    plt.savefig("cnc_analysis.png")
+    plt.show()
+
+
+if __name__ == "__main__":
+
+    try:
+        cnc_calculator()
+
+    except ValueError as error:
+        print("Input error:", error)
