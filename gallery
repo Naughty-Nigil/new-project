@@ -1,0 +1,25 @@
+import os
+from PIL import Image
+
+
+def show_gallery(worlds):
+
+    print("\n========== WORLD GALLERY ==========")
+
+    if not worlds:
+        print("No generated worlds available.")
+        return
+
+    for world in worlds:
+
+        world_id, description, path, created = world
+
+        print("\nWorld ID:", world_id)
+        print("Description:", description)
+        print("Image:", path)
+        print("Created:", created)
+
+        if os.path.exists(path):
+            print("Image file available.")
+        else:
+            print("Image file missing.")
