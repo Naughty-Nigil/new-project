@@ -1,0 +1,211 @@
+
+# =====================================================
+# PROJECT: PREDICTIVE MAINTENANCE SYSTEM
+# DEPARTMENT: MECHANICAL ENGINEERING
+# LANGUAGE: PYTHON
+# =====================================================
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from datetime import datetime
+
+class PredictiveMaintenance:
+
+    def __init__(self):
+        self.data = []
+
+    # -----------------------------------------------
+    # 1. COLLECT MACHINE PARAMETERS
+    # -----------------------------------------------
+
+    def collect_data(self):
+
+        print("\nENTER MACHINE PARAMETERS")
+
+        temperature = float(
+            input("Machine Temperature (C): ")
+        )
+
+        vibration = float(
+            input("Vibration Velocity (mm/s RMS): ")
+        )
+
+        rpm = float(
+            input("Motor Speed (RPM): ")
+        )
+
+        self.data.append({
+            "Time": datetime.now(),
+            "Temperature": temperature,
+            "Vibration": vibration,
+            "RPM": rpm
+        })
+
+        print("\nMachine data recorded!")
+
+    # -----------------------------------------------
+    # 2. MACHINE CONDITION ANALYSIS
+    # -----------------------------------------------
+
+    def analyze_machine(self):
+
+        if not self.data:
+            print("No machine data available.")
+            return
+
+        latest = self.data[-1]
+
+        temperature = latest["Temperature"]
+        vibration = latest["Vibration"]
+        rpm = latest["RPM"]
+
+        faults = []
+
+        if temperature > 80:
+            faults.append("High temperature detected")
+
+        if vibration > 7.1:
+            faults.append("High vibration detected")
+
+        if rpm <= 0:
+            faults.append("Invalid motor speed")
+
+        print("\n========== MACHINE ANALYSIS ==========")
+
+        if faults:
+            print("STATUS: ABNORMAL")
+
+            for fault in faults:
+                print("WARNING:", fault)
+
+        else:
+            print("STATUS: No configured threshold exceeded")
+
+        print("Temperature:", temperature, "C")
+        print("Vibration:", vibration, "mm/s RMS")
+        print("Motor Speed:", rpm, "RPM")
+
+        print("======================================")
+
+    # -----------------------------------------------
+    # 3. SAVE MACHINE DATA
+    # -----------------------------------------------
+
+    def save_data(self):
+
+        if not self.data:
+            print("No data to save.")
+            return
+
+        df = pd.DataFrame(self.data)
+
+        df.to_csv(
+            "machine_data.csv",
+            index=False
+        )
+
+        print("Machine data saved successfully!")
+
+    # -----------------------------------------------
+    # 4. GENERATE MACHINE PERFORMANCE GRAPH
+    # -----------------------------------------------
+
+    def generate_graph(self):
+
+        if not self.data:
+            print("No data available for graph.")
+            return
+
+        df = pd.DataFrame(self.data)
+
+        fig, axes = plt.subplots(
+            3, 1, figsize=(9, 9)
+        )
+
+        axes[0].plot(
+            df["Temperature"],
+            color="red",
+            marker="o"
+        )
+        axes[0].set_title("Machine Temperature")
+        axes[0].set_ylabel("Temperature (C)")
+        axes[0].grid(True)
+
+        axes[1].plot(
+            df["Vibration"],
+            color="blue",
+            marker="o"
+        )
+        axes[1].set_title("Machine Vibration")
+        axes[1].set_ylabel("Vibration (mm/s)")
+        axes[1].grid(True)
+
+        axes[2].plot(
+            df["RPM"],
+            color="green",
+            marker="o"
+        )
+        axes[2].set_title("Motor Speed")
+        axes[2].set_ylabel("RPM")
+        axes[2].set_xlabel("Reading Number")
+        axes[2].grid(True)
+
+        plt.tight_layout()
+
+        plt.savefig("machine_analysis.png")
+
+        plt.show()
+
+    # -----------------------------------------------
+    # 5. MAIN MENU
+    # -----------------------------------------------
+
+    def run(self):
+
+        while True:
+
+            print("\n")
+            print("=" * 50)
+            print("   PREDICTIVE MAINTENANCE SYSTEM")
+            print("=" * 50)
+
+            print("1. Enter Machine Data")
+            print("2. Analyze Machine Condition")
+            print("3. Save Machine Data")
+            print("4. Generate Performance Graph")
+            print("5. Exit")
+
+            choice = input(
+                "\nEnter your choice: "
+            )
+
+            if choice == "1":
+                self.collect_data()
+
+            elif choice == "2":
+                self.analyze_machine()
+
+            elif choice == "3":
+                self.save_data()
+
+            elif choice == "4":
+                self.generate_graph()
+
+            elif choice == "5":
+                print("Program closed.")
+                break
+
+            else:
+                print("Invalid choice!")
+
+
+# =====================================================
+# PROGRAM EXECUTION
+# =====================================================
+
+if __name__ == "__main__":
+
+    system = PredictiveMaintenance()
+
+    system.run()
