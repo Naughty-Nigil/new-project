@@ -1,0 +1,50 @@
+
+# HEAT EXCHANGER PERFORMANCE CALCULATOR
+# Counter-current heat exchanger
+
+import math
+
+print("=" * 50)
+print("     HEAT EXCHANGER PERFORMANCE ANALYSIS")
+print("=" * 50)
+
+mass_flow = float(input("Hot fluid mass flow (kg/s): "))
+specific_heat = float(input("Hot fluid specific heat (J/kg K): "))
+hot_in = float(input("Hot fluid inlet temperature (C): "))
+hot_out = float(input("Hot fluid outlet temperature (C): "))
+cold_in = float(input("Cold fluid inlet temperature (C): "))
+cold_out = float(input("Cold fluid outlet temperature (C): "))
+
+if mass_flow <= 0 or specific_heat <= 0:
+    raise ValueError("Flow rate and specific heat must be positive.")
+
+if hot_in <= hot_out or cold_out <= cold_in:
+    raise ValueError("Check counter-current temperature inputs.")
+
+# Heat transfer rate
+heat_transfer = (
+    mass_flow * specific_heat * (hot_in - hot_out)
+)
+
+# Counter-current temperature differences
+delta_t1 = hot_in - cold_out
+delta_t2 = hot_out - cold_in
+
+if delta_t1 <= 0 or delta_t2 <= 0:
+    raise ValueError("Temperature differences must be positive.")
+
+# Log mean temperature difference
+if math.isclose(delta_t1, delta_t2):
+    lmtd = delta_t1
+else:
+    lmtd = (
+        (delta_t1 - delta_t2)
+        / math.log(delta_t1 / delta_t2)
+    )
+
+print("\n========== RESULTS ==========")
+print(f"Heat transfer rate : {heat_transfer:.2f} W")
+print(f"LMTD               : {lmtd:.2f} C")
+print(f"Temperature diff 1 : {delta_t1:.2f} C")
+print(f"Temperature diff 2 : {delta_t2:.2f} C")
+print("============================")
