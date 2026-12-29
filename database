@@ -1,0 +1,47 @@
+import sqlite3
+from datetime import datetime
+
+DATABASE = "worlds.db"
+
+
+def connect():
+    return sqlite3.connect(DATABASE)
+
+
+def create_database():
+
+    with connect() as db:
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS worlds (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                description TEXT,
+                image_path TEXT,
+                created_at TEXT
+            )
+        """)
+
+
+def save_world(description, image_path):
+
+    with connect() as db:
+        db.execute("""
+            INSERT INTO worlds
+            (description, image_path, created_at)
+            VALUES (?, ?, ?)
+        """, (
+            description,
+            image_path,
+            datetime.now().isoformat()
+        ))
+
+
+def get_worlds():
+
+    with connect() as db:
+        cursor = db.execute("""
+            SELECT id, description, image_path, created_at
+            FROM worlds
+            ORDER BY id DESC
+        """)
+
+        return cursor.fetchall()
